@@ -5,8 +5,8 @@ Notes for anyone (human or AI agent) working in this repo.
 ## What this is
 
 A motorized couch. Two e-bike batteries in parallel (about 2 kW combined), VESC
-motor controllers, a Raspberry Pi 4 running the control software, a joystick or
-gamepad for driving, and a screen showing speed, power, battery, speed mode and
+motor controllers, a Raspberry Pi 4 running the control software, a Logitech
+F310 gamepad for driving (the flight-sim joystick from v3 is retired), and a screen showing speed, power, battery, speed mode and
 gear. A separately powered, homemade e-stop circuit cuts power to the motors and
 shorts their phases together so the couch brakes if the driver hits the e-stop
 or the power runs out. The couch is unstable coasting unpowered at speed, and
@@ -28,8 +28,10 @@ but are in the git history, see `README.md`.
     pyvesc. The left VESC is on USB (`/dev/ttyACM*`, controller ID 42). The
     right one (ID 78) is reached through it over CAN, so one USB cable carries
     both motors.
-  - `joystick.py`, `joystick_config.py`, `joystick_probe.py`: any evdev
-    joystick, set up for a Logitech F310 with its switch on X.
+  - `joystick.py`, `joystick_config.py`, `joystick_probe.py`: reads the
+    controller through evdev, set up for the Logitech F310 with its switch on
+    X. We're sticking with the gamepad. The adapter takes any evdev device, so
+    a replacement controller only needs a new `joystick_config.py`.
   - `screen_ui.py`: the tkinter dashboard the Pi shows.
   - `simulator.py`: the real control loop with simulated motors and a top-down
     view. Use it to try control changes before they go on the couch.
@@ -51,8 +53,10 @@ but are in the git history, see `README.md`.
 
 ## Goal: make the couch autonomous
 
-We want the couch to follow a route by itself and avoid obstacles, eventually
-with no safety driver aboard. Current thinking, as of December 2026:
+We want the couch to follow a route by itself and avoid obstacles, **outdoors**
+(paths, sidewalks, open spaces). At first a safety driver rides on the couch
+with the gamepad and the e-stop during every autonomous run. Running with no
+driver aboard is the long-term goal. Current thinking, as of December 2026:
 
 ### Approach
 
@@ -69,7 +73,7 @@ style), in layers:
 
 Other options we looked at: reactive-only steering (simple, gets stuck in dead
 ends), teach and repeat (drive the route once, replay it), mapping first with
-SLAM (mainly indoors), and end-to-end learned driving (needs lots of data and
+SLAM (best indoors, so not our main tool outdoors), and end-to-end learned driving (needs lots of data and
 can't be checked for safety). Teach and repeat is the beginner step and grows
 into waypoints plus avoidance.
 
@@ -81,18 +85,25 @@ Budget is a couple thousand dollars.
   isolated) DC-DC supply and fuse off the packs, or motor current spikes will
   reset it.
 - **Beginner stage:** one forward-facing stereo RGBD camera (OAK-D, ZED 2i or
-  RealSense D435/D455, since pure infrared depth sensors wash out in sunlight),
-  tilted down to catch curbs and drop-offs. Plus an IMU and wheel odometry from
-  the VESC tachometers.
+  RealSense D435/D455; it has to be stereo because we're outdoors and pure
+  infrared depth sensors wash out in sunlight), tilted down to catch curbs and
+  drop-offs. Plus RTK GPS (below), an IMU and wheel odometry from the VESC
+  tachometers.
 - **Later, before running with no driver:** 360° coverage. A 2D lidar
   (RPLidar class, a few hundred dollars, plenty at couch speeds) plus bumpers or
   ultrasonics on the edges. One forward camera can't see the corners sweep when
   the couch turns in place or anything behind it.
-- **Outdoor localization:** plain GPS is off by 2 to 5 m, wider than a
-  sidewalk. RTK GPS (u-blox ZED-F9P class) gets about 2 cm. A map service
-  such as Google Maps or OpenStreetMap can give the rough route, but not
-  sidewalk-level accuracy. Check Google Maps Platform's terms before using its
-  routes to drive.
+- **Localization (needed from the start, since we're outdoors):** plain GPS
+  is off by 2 to 5 m, wider than a sidewalk, so it can't even replay a route
+  well. RTK GPS (u-blox ZED-F9P class, a few hundred dollars plus a free or
+  cheap correction feed) gets about 2 cm in open sky. It gets worse near tall
+  buildings and under trees, so fuse it with the IMU and wheel odometry. A map
+  service such as Google Maps or OpenStreetMap can give the rough route, but
+  not sidewalk-level accuracy. Check Google Maps Platform's terms before using
+  its routes to drive.
+- **Outdoor wear:** keep the Jetson, camera and wiring dry and out of the
+  heat, and expect wheel slip on grass, gravel and wet ground (it throws off
+  odometry).
 
 ### Phases
 
@@ -101,18 +112,21 @@ Budget is a couple thousand dollars.
      measured wheel size, gearing and track width. `TRACK_WIDTH` in
      `simulator.py` is a guess.
    - A switch choosing between manual and autonomous commands, where the
-     joystick and the e-stop always win.
+     gamepad and the e-stop always win. The safety driver takes over just by
+     touching the gas, brake or stick, no mode change needed, and the couch
+     stays in manual until they pick autonomous again.
    - Set the VESC timeout in VESC Tool so the motors brake on their own if
      commands stop arriving.
    - Odometry from VESC tachometer counts plus an IMU.
-2. **Beginner autonomy, supervised:** teach and repeat at chill speed, forward
-   only, stop when something is within about 2 m ahead. Someone aboard or
-   walking alongside holds the e-stop.
+2. **Beginner autonomy, safety driver aboard:** teach and repeat with RTK GPS
+   at chill speed, forward only, stop when something is within about 2 m
+   ahead. The safety driver rides with the gamepad in hand and the e-stop in
+   reach.
 3. **Reflex layer and wireless e-stop:** commercial wireless e-stop that also
    stops on lost link, Jetson heartbeat, measured stopping distances, and a
    speed cap so the couch can always stop within what the sensors see.
-4. **Real waypoints and avoidance:** RTK GPS, Nav2-style local planner,
-   lidar and edge sensors.
+4. **Real waypoints and avoidance:** waypoints from a map instead of a
+   recorded drive, Nav2-style local planner, lidar and edge sensors.
 5. **No safety driver:** only after many uneventful supervised hours.
 
 ### Known obstacles in the current code
@@ -127,8 +141,8 @@ Budget is a couple thousand dollars.
 
 ### Open questions
 
-- The project description mentions three motors and a flight-sim joystick. The
-  joystick matches v3, but v5 drives two VESCs from a gamepad. Is there a
-  third motor on the current couch?
-- Indoors, outdoors or both? This decides localization and the camera.
-- Riders aboard during autonomous runs, or empty?
+- The project description mentions three motors, but v5 drives two VESCs. Is
+  there a third motor on the current couch?
+
+Settled: we drive with the gamepad, not the joystick; autonomy is outdoors; a
+safety driver rides along during autonomous runs at first.
