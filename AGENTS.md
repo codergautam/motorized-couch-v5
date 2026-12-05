@@ -12,8 +12,8 @@ shorts their phases together so the couch brakes if the driver hits the e-stop
 or the power runs out. The couch is unstable coasting unpowered at speed, and
 the control loop on the Pi isn't deterministic, so that e-stop matters.
 
-Every software version lives in this repo (see `README.md`). **`v5/` is the
-current one. Leave `v1-initial/` to `v4/` alone unless asked.**
+The software is in `v5/`. Older versions (v1 to v4) were removed from the tree
+but are in the git history, see `README.md`.
 
 ## v5 layout
 
@@ -33,6 +33,8 @@ current one. Leave `v1-initial/` to `v4/` alone unless asked.**
   - `screen_ui.py`: the tkinter dashboard the Pi shows.
   - `simulator.py`: the real control loop with simulated motors and a top-down
     view. Use it to try control changes before they go on the couch.
+  - `horn.wav`: the horn sound v3 played with pygame. v5's horn button is
+    still a TODO in `couch.py`.
 - The dashboard on the couch is `screen_ui.py`. v4's Electron frontend was
   never wired up or used, so v5 doesn't carry a copy of it.
 
@@ -125,7 +127,8 @@ Budget is a couple thousand dollars.
 
 ### Open questions
 
-- The project description mentions three motors and a flight-sim joystick, but
-  v5 drives two VESCs from a gamepad. Which is the current hardware?
+- The project description mentions three motors and a flight-sim joystick. The
+  joystick matches v3, but v5 drives two VESCs from a gamepad. Is there a
+  third motor on the current couch?
 - Indoors, outdoors or both? This decides localization and the camera.
 - Riders aboard during autonomous runs, or empty?
