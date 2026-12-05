@@ -33,9 +33,11 @@ current one. Leave `v1-initial/` to `v4/` alone unless asked.**
   - `screen_ui.py`: the tkinter dashboard the Pi shows.
   - `simulator.py`: the real control loop with simulated motors and a top-down
     view. Use it to try control changes before they go on the couch.
-- `v5/frontend/`: Electron + React dashboard from v4. It expects a websocket
-  at `ws://localhost:8000/ws/dashboard`, which the v5 backend doesn't serve.
-  The Pi uses `screen_ui.py`.
+- `v5/frontend/`: an Electron + React dashboard copied over from v4. **It
+  isn't used anywhere** and was never wired up (no backend, v4 included, serves
+  the `ws://localhost:8000/ws/dashboard` websocket it expects). The dashboard
+  on the couch is `screen_ui.py`. Don't build on the frontend or make backend
+  changes for it.
 
 ## Working rules
 
