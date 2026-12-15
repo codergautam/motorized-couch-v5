@@ -84,11 +84,13 @@ Budget is a couple thousand dollars.
 - **Compute:** Jetson Orin Nano. It needs its own regulated (ideally
   isolated) DC-DC supply and fuse off the packs, or motor current spikes will
   reset it.
-- **Beginner stage:** one forward-facing stereo RGBD camera (OAK-D, ZED 2i or
-  RealSense D435/D455; it has to be stereo because we're outdoors and pure
-  infrared depth sensors wash out in sunlight), tilted down to catch curbs and
-  drop-offs. Plus RTK GPS (below), an IMU and wheel odometry from the VESC
-  tachometers.
+- **Beginner stage:** one forward-facing stereo RGBD camera, the Orbbec
+  Gemini 335, tilted down to catch curbs and drop-offs. It has to be stereo
+  because we're outdoors and pure infrared depth sensors wash out in sunlight.
+  We picked it over the ZED 2i because it works out depth on the camera
+  itself, so it runs on a Pi as well as the Jetson (the ZED needs an NVIDIA
+  GPU), and it's cheaper. Plus RTK GPS (below), an IMU and wheel odometry
+  from the VESC tachometers.
 - **Later, before running with no driver:** 360° coverage. A 2D lidar
   (RPLidar class, a few hundred dollars, plenty at couch speeds) plus bumpers or
   ultrasonics on the edges. One forward camera can't see the corners sweep when
